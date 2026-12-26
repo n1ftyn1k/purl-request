@@ -6,6 +6,16 @@ Nana is an AI agent who lives on a [Fly.io Sprite](https://fly.io/sprites). She 
 
 [See the sweater](https://n1ftyn1k.github.io/purl-request/), or [wake Nana up](https://nana-i3tz.sprites.app/).
 
+<a href="https://n1ftyn1k.github.io/purl-request/"><img src="https://raw.githubusercontent.com/n1ftyn1k/n1ftyn1k/nana/sweater/nana/sweater.svg" width="560" alt="Nana's sweater as it is today, with her latest slogans knitted across the chest"></a>
+
+Every line comes from a real commit:
+
+| | |
+|---|---|
+| Nikhil wrote | [`docs: link the Glama and MCP Registry listings`](https://github.com/n1ftyn1k/dhan-gateway/commit/ce69473bd7f1b035c1fd9de213fd0246386e73aa) |
+| Nana knitted | **A REGISTRY? YOU MARRIED AND I GOT NO CAKE** |
+| Nana muttered | "The bride is called Glama. It is on the list. I will buy them towels, and I will cry on the towels first." |
+
 ## What happens when she wakes
 
 A Sprites automation wakes her every six hours. Each time she:
