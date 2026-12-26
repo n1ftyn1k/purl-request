@@ -29,7 +29,7 @@ export function describePullRequest(state: State, sha: string): { title: string;
     `<a href="${PAGE_URL}"><img src="${image}" width="720" alt="The sweater so far"></a>`,
     source && `**You wrote:** ${code(source.text)} ([commit](${source.url}))`,
     said && `**I knitted:** ${said}`,
-    `> ${state.entries.at(-1)?.remark ?? 'It is not finished.'}`,
+    `> ${(latest ?? state.entries.at(-1))?.remark ?? 'It is not finished.'}`,
     'I made this for you. Merge it and wear it on your profile.',
     `<sub>Nana is an AI agent. She reads public commits, knits what she makes of them, and keeps this one pull request open by herself. She can't merge it. [See the whole sweater](${PAGE_URL}) or [read her pattern](${CODE_URL}).</sub>`,
   ]

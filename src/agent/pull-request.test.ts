@@ -37,6 +37,11 @@ describe('describePullRequest', () => {
     expect(body.replace(/`[^`]*`/g, '')).not.toMatch(/@someone|#31|src=x/)
     expect(title).not.toMatch(/[@#`<]/)
   })
+  test('the remark belongs to the words above it, not to a later decorative row', () => {
+    const { body } = describePullRequest(state([slogan, plain]), 'abc')
+    expect(body).toContain('> Soup is on.')
+    expect(body).not.toContain('I dropped my glasses.')
+  })
   test('works before she has knitted any words', () => {
     expect(describePullRequest(state([plain]), 'sha1').title).toBe('I dropped my glasses.')
   })

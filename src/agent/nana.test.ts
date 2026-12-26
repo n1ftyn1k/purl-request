@@ -59,6 +59,20 @@ describe('chooseMove', () => {
     expect(text).toContain('Remark 11.')
     expect(text).not.toContain('Remark 0.')
   })
+  test('she is shown what she muttered over older decorative rows, so she finds a new reason', async () => {
+    const fake = await fakeServer(() => reply(JSON.stringify({ ...answer, kind: 'row', commit: 'none' })))
+    const entries = Array.from({ length: 12 }, (_, i): Entry => ({ id: `${i}`, at: '', move: { kind: 'row', yarn: 'cream', pattern: 'trees' }, remark: `Reason ${i}.`, catchUp: false }))
+    await nana(fake.url).chooseMove({ ...state, entries }, [], {}, ['row', 'tinsel'])
+    const text: string = fake.requests[0]!.body.messages[0].content
+    for (let i = 0; i < 12; i++) expect(text.split(`Reason ${i}.`)).toHaveLength(2)
+  })
+  test('a long quiet spell does not make her forget an old joke', async () => {
+    const fake = await fakeServer(() => reply(JSON.stringify(answer)))
+    const row = (_: unknown, i: number): Entry => ({ id: `${i}`, at: '', move: { kind: 'row', yarn: 'cream', pattern: 'trees' }, remark: `Reason ${i}.`, catchUp: false })
+    const joke: Entry = { id: 'j', at: '', move: { kind: 'slogan', lines: ['OLD', 'JOKE'], yarn: 'cream', on: 'holly' }, remark: 'Ha.', catchUp: false }
+    await nana(fake.url).chooseMove({ ...state, entries: [joke, ...Array.from({ length: 60 }, row)] }, [commit], {}, ['row', 'slogan'])
+    expect(fake.requests[0]!.body.messages[0].content).toContain('OLD / JOKE')
+  })
   test('when he has gone quiet she knows for how long and how often she has complained', async () => {
     const fake = await fakeServer(() => reply(JSON.stringify({ ...answer, kind: 'guilt', commit: 'none' })))
     const old = { ...commit, at: new Date(Date.now() - 30.4 * 3_600_000).toISOString() }
