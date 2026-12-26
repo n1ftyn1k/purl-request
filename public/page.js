@@ -46,8 +46,9 @@ function note(entry, side) {
     if (source.url.startsWith('https://github.com/')) link.href = source.url
     from.append(link, `, ${day(source.at)}`)
     item.append(from, element('p', 'wrote', source.text))
-  } else item.append(element('p', 'from', day(entry.at)), element('p', 'wrote', 'He wrote nothing.'))
-  item.append(element('p', 'knitted', move.lines.join(' ')), element('p', 'remark', `“${remark}”`))
+  } else item.append(element('p', 'from', day(entry.at)), element('p', 'wrote', move.lines ? 'He wrote nothing.' : 'He wore the sweater.'))
+  if (move.lines) item.append(element('p', 'knitted', move.lines.join(' ')))
+  item.append(element('p', 'remark', `“${remark}”`))
   if (remembered) item.append(element('p', 'memory', `She remembered “${remembered}”`))
   return item
 }
@@ -57,7 +58,7 @@ function notes(entries) {
   let count = 0
   for (const entry of entries.toReversed()) {
     const height = knit([entry]).length
-    if (entry.move.lines) {
+    if (entry.move.lines || entry.move.kind === 'thanks') {
       const item = note(entry, count++ % 2 ? 'left' : 'right')
       item.dataset.y = String(CHEST + row * PX)
       $('notes').append(item)

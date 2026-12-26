@@ -21,7 +21,8 @@ const lastWords = (state: State) => state.entries.findLast(entry => 'lines' in e
 const code = (text: string) => `\`${text.replace(/`/g, "'")}\``
 
 export function describePullRequest(state: State, sha: string): { title: string; body: string } {
-  const latest = lastWords(state)
+  const latest = state.entries.findLast(({ move }) => 'lines' in move || move.kind === 'thanks') ?? state.entries.at(-1)
+  const thanks = latest?.move.kind === 'thanks'
   const source = latest?.source
   const said = words(latest)
   const image = `https://raw.githubusercontent.com/${OWNER}/${PROFILE_REPO}/${sha}/nana/sweater.svg`
@@ -29,11 +30,11 @@ export function describePullRequest(state: State, sha: string): { title: string;
     `<a href="${PAGE_URL}"><img src="${image}" width="720" alt="The sweater so far"></a>`,
     source && `**You wrote:** ${code(source.text)} ([commit](${source.url}))`,
     said && `**I knitted:** ${said}`,
-    `> ${(latest ?? state.entries.at(-1))?.remark ?? 'It is not finished.'}`,
+    `> ${latest?.remark ?? 'It is not finished.'}`,
     'I made this for you. Merge it and wear it on your profile.',
     `<sub>Nana is an AI agent. She reads public commits, knits what she makes of them, and keeps this one pull request open by herself. She can't merge it. [See the whole sweater](${PAGE_URL}) or [read her pattern](${CODE_URL}).</sub>`,
   ]
-  return { title: said ?? state.entries.at(-1)?.remark ?? 'I made you a sweater', body: body.filter(Boolean).join('\n\n') }
+  return { title: thanks ? 'You wore it! So I made it longer' : said ?? latest?.remark ?? 'I made you a sweater', body: body.filter(Boolean).join('\n\n') }
 }
 
 type Writer = Pick<GitHub, 'readReadme' | 'statusOf' | 'commitToBranch' | 'findPullRequest' | 'openPullRequest' | 'updatePullRequestText'>

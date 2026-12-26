@@ -42,6 +42,17 @@ describe('describePullRequest', () => {
     expect(body).toContain('> Soup is on.')
     expect(body).not.toContain('I dropped my glasses.')
   })
+  test('after a merge the new one says thank you instead of repeating the last joke', () => {
+    const thanks: Entry = { id: '3', at: '', move: { kind: 'thanks' }, remark: 'He wore it!', catchUp: false }
+    for (const entries of [[slogan, thanks], [slogan, thanks, plain]]) {
+      const { title, body } = describePullRequest(state(entries), 'abc')
+      expect(title).toBe('You wore it! So I made it longer')
+      expect(body).toContain('> He wore it!')
+      expect(body).not.toContain('Soup is on.')
+      expect(body).not.toContain('You wrote')
+    }
+    expect(describePullRequest(state([thanks, slogan]), 'abc').title).toBe('HE IS SLIM ENOUGH. FEED HIM.')
+  })
   test('works before she has knitted any words', () => {
     expect(describePullRequest(state([plain]), 'sha1').title).toBe('I dropped my glasses.')
   })
