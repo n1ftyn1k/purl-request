@@ -92,7 +92,8 @@ export async function catchUp(deps: Deps, since: string, turns: number): Promise
   const entries = await alone(deps.dir, async () => {
     if (load(deps.dir)?.entries.length) throw new Error('the sweater already has rows')
     let state: State = { ...emptyState(deps.now()), since }
-    const { commits } = await deps.readSeen(state)
+    const { commits, failed } = await deps.readSeen(state)
+    if (failed.length) throw new Error(`could not read ${failed.join(', ')}, and this runs only once`)
     if (!commits.length) throw new Error('there is nothing to catch up on')
     await deps.remember(commits)
 

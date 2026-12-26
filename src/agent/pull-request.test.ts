@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import type { Entry, State } from '../types.js'
+import type { Entry, PrStatus, State } from '../types.js'
 import { describePullRequest, replaceBlock, updatePullRequest } from './pull-request.js'
 import { emptyState, toPublic } from './store.js'
 
@@ -43,14 +43,15 @@ describe('describePullRequest', () => {
 })
 
 describe('updatePullRequest', () => {
-  function fake(open?: { number: number; openedAt: string }) {
+  function fake(open?: { number: number; openedAt: string }, status: PrStatus = 'none') {
     const calls: string[] = []
     const commits: Record<string, Record<string, string>> = {}
     return {
       calls, commits,
       github: {
-        readReadme: async () => '# Me\n',
-        commitToBranch: async (branch: string, files: Record<string, string>) => { calls.push(`commit ${branch}`); commits[branch] = files; return 'sha1' },
+        readReadme: async () => ({ text: '# Me\n', main: 'main-1' }),
+        statusOf: async () => status,
+        commitToBranch: async (branch: string, files: Record<string, string>, _message: string, main?: string) => { calls.push(`commit ${branch}${main ? ` on ${main}` : ''}`); commits[branch] = files; return 'sha1' },
         findPullRequest: async () => open,
         openPullRequest: async () => { calls.push('open'); return { number: 8, openedAt: 'now' } },
         updatePullRequestText: async (number: number) => { calls.push(`update ${number}`) },
@@ -61,7 +62,7 @@ describe('updatePullRequest', () => {
     const { github, calls, commits } = fake()
     const pr = await updatePullRequest(github, state([slogan]), '<svg/>')
     expect(pr).toEqual({ number: 8, openedAt: 'now', reacted: false })
-    expect(calls).toEqual(['commit nana/sweater', 'open', 'commit nana/diary'])
+    expect(calls).toEqual(['commit nana/sweater on main-1', 'open', 'commit nana/diary'])
     expect(Object.keys(commits['nana/sweater']!)).toEqual(['README.md', 'nana/sweater.svg'])
     expect(commits['nana/sweater']!['README.md']).toContain('# Me\n')
     expect(JSON.parse(commits['nana/diary']!['state.json']!)).toEqual(toPublic(state([slogan], { pr })))
@@ -69,7 +70,18 @@ describe('updatePullRequest', () => {
   test('updates the open one, even when her notes about it were lost', async () => {
     const { github, calls } = fake({ number: 5, openedAt: 'then' })
     expect(await updatePullRequest(github, state([slogan]), '<svg/>')).toEqual({ number: 5, openedAt: 'then', reacted: false })
-    expect(calls).toEqual(['commit nana/sweater', 'update 5', 'commit nana/diary'])
+    expect(calls).toEqual(['commit nana/sweater on main-1', 'update 5', 'commit nana/diary'])
+  })
+  test('a merge she has not thanked him for yet is not forgotten', async () => {
+    const { github, calls } = fake(undefined, 'merged')
+    const pr = { number: 5, openedAt: 'then', reacted: false }
+    expect(await updatePullRequest(github, state([slogan], { pr }), '<svg/>')).toEqual(pr)
+    expect(calls).toEqual(['commit nana/sweater on main-1', 'commit nana/diary'])
+  })
+  test('opens a new one after he closed the last without merging', async () => {
+    const { github, calls } = fake(undefined, 'closed')
+    await updatePullRequest(github, state([slogan], { pr: { number: 5, openedAt: 'then', reacted: false } }), '<svg/>')
+    expect(calls).toContain('open')
   })
   test('opens a new one after the last was merged or closed', async () => {
     const { github, calls } = fake()

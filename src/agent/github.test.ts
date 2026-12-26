@@ -40,8 +40,18 @@ describe('readSeen', () => {
     expect(fake.requests.map(r => r.path).sort()).toEqual(
       ['dhan-gateway', 'house-notes', 'oncall-voice-agent', 'purl-request'].map(r => `/repos/n1ftyn1k/${r}/commits`))
     expect(fake.requests[0]!.query.get('since')).toBe('2026-12-12T00:00:00Z')
-    expect(seen).toEqual({ pr: 'none', commits: [{ repo: 'house-notes', id: 'a1', text: 'fix: one', url: 'https://github.com/n1ftyn1k/x/commit/a1', at: '2026-12-20T10:00:00Z' }] })
+    expect(seen).toEqual({ pr: 'none', failed: [], commits: [{ repo: 'house-notes', id: 'a1', text: 'fix: one', url: 'https://github.com/n1ftyn1k/x/commit/a1', at: '2026-12-20T10:00:00Z' }] })
     expect(JSON.stringify(seen)).not.toMatch(/secret/i)
+  })
+  test('leaves out commits a bot wrote, because he did not write them', async () => {
+    const bot = { ...commit('b1', 'chore(deps): bump python'), author: { login: 'dependabot[bot]', type: 'Bot' } }
+    const unknown = { ...commit('u1', 'fix: mine'), author: null }
+    const fake = await fakeServer(({ path }) => ({ body: path.includes('dhan') ? [bot, unknown] : [] }))
+    expect((await github(fake.url).readSeen(state())).commits.map(c => c.id)).toEqual(['u1'])
+  })
+  test('takes email addresses out of a commit but leaves package versions', async () => {
+    const fake = await fakeServer(({ path }) => ({ body: path.includes('dhan') ? [commit('a1', 'fix: ask Jo <jo.b@mail.example.com> about pkg@1.2.3')] : [] }))
+    expect((await github(fake.url).readSeen(state())).commits[0]!.text).toBe('fix: ask Jo about pkg@1.2.3')
   })
   test('drops commits she has already seen and lists the oldest first', async () => {
     const fake = await fakeServer(({ path }) => ({
@@ -53,7 +63,7 @@ describe('readSeen', () => {
   })
   test('one repo failing does not lose the others, but all failing is an error', async () => {
     const one = await fakeServer(({ path }) => (path.includes('dhan') ? { status: 500 } : { body: path.includes('house') ? [commit('a1', 'a')] : [] }))
-    expect((await github(one.url).readSeen(state())).commits).toHaveLength(1)
+    expect(await github(one.url).readSeen(state())).toMatchObject({ commits: [{ id: 'a1' }], failed: ['dhan-gateway'] })
     const all = await fakeServer(() => ({ status: 500 }))
     await expect(github(all.url).readSeen(state())).rejects.toThrow()
   })
@@ -68,6 +78,11 @@ describe('readSeen', () => {
 })
 
 describe('writing', () => {
+  test('builds on the main she was given, so an edit made in the meantime is never undone', async () => {
+    const fake = await fakeServer(profile({ main: 'newer' }))
+    await github(fake.url).commitToBranch('nana/sweater', { 'README.md': 'x' }, 'knit', 'main-sha')
+    expect(fake.requests.find(r => r.path.endsWith('/git/commits') && r.method === 'POST')!.body.parents).toEqual(['main-sha'])
+  })
   test('a new branch is one commit on top of main', async () => {
     const fake = await fakeServer(profile({ main: 'main-sha' }))
     const sha = await github(fake.url).commitToBranch('nana/sweater', { 'README.md': 'x', 'nana/sweater.svg': '<svg/>' }, 'knit: a sweater')
@@ -121,13 +136,14 @@ describe('writing', () => {
       expect(r.path).not.toMatch(/merge/)
       expect(r.body.ref ?? 'refs/heads/nana/').toMatch(/^refs\/heads\/nana\//)
     }
-    expect(Object.keys(nana).sort()).toEqual(['commitToBranch', 'findPullRequest', 'openPullRequest', 'readReadme', 'readSeen', 'updatePullRequestText'])
+    expect(Object.keys(nana).sort()).toEqual(['commitToBranch', 'findPullRequest', 'openPullRequest', 'readReadme', 'readSeen', 'statusOf', 'updatePullRequestText'])
   })
   test('finds her open pull request and reads the README as text', async () => {
-    const fake = await fakeServer(profile({}, [pull()]))
+    const fake = await fakeServer(profile({ main: 'main-sha' }, [pull()]))
     expect(await github(fake.url).findPullRequest()).toEqual({ number: 7, openedAt: '2026-12-26T09:00:00Z' })
     expect(fake.requests[0]!.query.get('head')).toBe('n1ftyn1k:nana/sweater')
-    expect(await github(fake.url).readReadme()).toBe('# Hello ❄\n')
+    expect(await github(fake.url).readReadme()).toEqual({ text: '# Hello ❄\n', main: 'main-sha' })
+    expect(fake.requests.at(-1)!.query.get('ref')).toBe('main-sha')
     const none = await fakeServer(profile({}))
     expect(await github(none.url).findPullRequest()).toBeUndefined()
   })

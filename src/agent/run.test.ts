@@ -24,7 +24,7 @@ function deps(seen: Partial<Seen>, choose: (asked: Asked) => Choice, over: Parti
   const deps: Deps = {
     dir,
     now: () => NOW,
-    readSeen: async state => ({ pr: 'none', ...seen, commits: (seen.commits ?? []).filter(c => !state.seenIds.includes(c.id)) }),
+    readSeen: async state => ({ pr: 'none', failed: [], ...seen, commits: (seen.commits ?? []).filter(c => !state.seenIds.includes(c.id)) }),
     recall: async source => `older than ${source.id}`,
     remember: async sources => { remembered.push(...sources) },
     chooseMove: async (_state, candidates, memories, kinds, complaint) => {
@@ -160,6 +160,12 @@ describe('wakeUp', () => {
 })
 
 describe('catchUp', () => {
+  test('will not start with a repo missing, because it runs only once', async () => {
+    const { deps: d, asked } = deps({ commits: [commit('a')], failed: ['dhan-gateway'] }, () => slogan('a'))
+    await expect(catchUp(d, '2026-12-12T00:00:00Z', 1)).rejects.toThrow(/dhan-gateway/)
+    expect(asked).toHaveLength(0)
+    expect(load(dir)).toBeUndefined()
+  })
   const commits = Array.from({ length: 30 }, (_, i) => commit(`c${i}`, new Date(Date.UTC(2026, 11, 12 + (i % 14), i)).toISOString())).sort((a, b) => a.at.localeCompare(b.at))
   const choose = ({ candidates, kinds }: Asked): Choice => (kinds.includes('slogan') ? slogan(candidates.at(-1)!.id, { yarn: 'lime', on: 'pink' }) : row)
 

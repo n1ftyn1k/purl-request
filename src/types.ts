@@ -33,6 +33,8 @@ export type PrStatus = 'none' | 'open' | 'merged' | 'closed'
 export interface Seen {
   commits: Source[]
   pr: PrStatus
+  /** Repos that could not be read this time. */
+  failed: string[]
 }
 
 export interface State {

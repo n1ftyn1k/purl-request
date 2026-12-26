@@ -36,20 +36,23 @@ export function describePullRequest(state: State, sha: string): { title: string;
   return { title: said ?? state.entries.at(-1)?.remark ?? 'I made you a sweater', body: body.filter(Boolean).join('\n\n') }
 }
 
-type Writer = Pick<GitHub, 'readReadme' | 'commitToBranch' | 'findPullRequest' | 'openPullRequest' | 'updatePullRequestText'>
+type Writer = Pick<GitHub, 'readReadme' | 'statusOf' | 'commitToBranch' | 'findPullRequest' | 'openPullRequest' | 'updatePullRequestText'>
 
 export async function updatePullRequest(github: Writer, state: State, svg: string): Promise<NonNullable<State['pr']>> {
   const alt = words(lastWords(state)) ?? 'nothing yet'
   const block = `<a href="${PAGE_URL}"><img src="nana/sweater.svg" width="100%" alt="An ugly sweater that says: ${alt}"></a>\n\n` +
     `<sub>Knitted by [Nana](${PAGE_URL}), an AI agent who reads my commits and misunderstands them.</sub>`
+  const { text, main } = await github.readReadme()
   const sha = await github.commitToBranch('nana/sweater', {
-    'README.md': replaceBlock(await github.readReadme(), block), 'nana/sweater.svg': svg,
-  }, `feat: knit row ${state.entries.length}`)
+    'README.md': replaceBlock(text, block), 'nana/sweater.svg': svg,
+  }, `feat: knit row ${state.entries.length}`, main)
 
   const { title, body } = describePullRequest(state, sha)
   const open = await github.findPullRequest()
   if (open) await github.updatePullRequestText(open.number, title, body)
-  const pr = { ...(open ?? (await github.openPullRequest(title, body))), reacted: false }
+  // He merged and she hasn't said thank you yet: keep hold of that one, and open the next after the thanks.
+  const unthanked = !open && state.pr && !state.pr.reacted && (await github.statusOf(state.pr)) === 'merged'
+  const pr = unthanked ? state.pr! : { ...(open ?? (await github.openPullRequest(title, body))), reacted: false }
   await github.commitToBranch('nana/diary', { 'state.json': JSON.stringify(toPublic({ ...state, pr })) }, `chore: write the diary, row ${state.entries.length}`)
   return pr
 }
