@@ -9,7 +9,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && mkdir -p public/sweater && cp dist/sweater/*.js public/sweater/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

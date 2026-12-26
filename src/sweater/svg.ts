@@ -4,12 +4,12 @@ import { WIDTH } from './stitches.js'
 const COLOR: Record<Yarn, string> = {
   holly: '#C8102E', pine: '#0B6B3A', cream: '#F6EEDC', pink: '#FF2E93', lime: '#B6FF00', tinsel: '#E3B023',
 }
-const PX = 6
-const CANVAS = 1000
+export const PX = 6
+export const CANVAS = 1000
 const BODY = WIDTH * PX
 const LEFT = (CANVAS - BODY) / 2
 const RIGHT = LEFT + BODY
-const CHEST = 200
+export const CHEST = 200
 const HEM = 48
 const SHORTEST = 64
 const SLEEVE = { reach: 150, length: 440, cuff: 48 }
@@ -108,7 +108,7 @@ export function toSvg(rows: Yarn[][], { tag, maxRows = Infinity }: { tag?: Sourc
     `<clipPath id="arm"><path d="M-62 ${SLEEVE.length}L-72 80Q-72 -18 60 -34L140 60L62 ${SLEEVE.length}Z"/></clipPath></defs>` +
     sleeve('left', body, trim) + sleeve('right', body, trim) +
     `<path d="${yoke}" fill="${COLOR[trim]}"/><path d="${yoke}" fill="url(#knit)"/>` +
-    `<g transform="translate(${LEFT} ${CHEST}) scale(${PX})" shape-rendering="crispEdges">${runs(body)}</g>` +
+    `<g id="stitches" transform="translate(${LEFT} ${CHEST}) scale(${PX})" shape-rendering="crispEdges">${runs(body)}</g>` +
     `<rect x="${LEFT}" y="${CHEST}" width="${BODY}" height="${body.length * PX}" fill="url(#knit)"/>` +
     `<rect x="${LEFT}" y="96" width="${BODY}" height="${bottom - 96}" fill="url(#round)"/>` +
     `<g id="hem"><rect x="${LEFT + 8}" y="${bottom}" width="${BODY - 16}" height="${HEM}" rx="8" fill="${COLOR[trim]}"/><rect x="${LEFT + 8}" y="${bottom}" width="${BODY - 16}" height="${HEM}" rx="8" fill="url(#rib)"/></g>` +

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Purl Request: your GitHub, knitted against your will</title>
+<meta name="description" content="Nana is an AI agent who misreads Nikhil's commits, knits them into an ugly sweater, and opens a pull request asking him to wear it.">
+<meta name="theme-color" content="#C8102E">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<header>
+  <h1><span class="spoken">Your GitHub, knitted. Against your will.</span><span id="headline" aria-hidden="true"></span></h1>
+  <p id="intro">Nana is an AI agent. She reads Nikhil's public commits, takes every one literally, and knits what she thinks into this sweater. Then she opens a pull request asking him to wear it.</p>
+  <p id="nana" role="status"></p>
+  <nav aria-label="Nana">
+    <a id="wake" class="button" href="https://nana-i3tz.sprites.app/">Wake Nana up</a>
+    <a id="pull" class="button plain" hidden>See her pull request</a>
+    <a class="button plain" href="https://github.com/n1ftyn1k/purl-request">Read her pattern on GitHub</a>
+  </nav>
+</header>
+<main>
+  <div id="picture"></div>
+  <ol id="notes" aria-label="What he wrote and what she knitted, newest first"></ol>
+</main>
+<section id="basket" hidden>
+  <h2>What's left in her basket</h2>
+  <ul id="yarns"></ul>
+  <p>She started with tasteful wool, at the bottom. Nobody gives her more, but pink and lime never run out.</p>
+</section>
+<footer>
+  <p id="catchup" hidden>The oldest rows were knitted in one go to catch up on commits since December 12. Since then she wakes every six hours by herself.</p>
+  <p>Made for Fly.io Hack-mas. Nana lives on a Fly.io Sprite, remembers old commits with Pinecone, and gets her opinions from Claude.</p>
+</footer>
+</body>
+</html>
