@@ -12,9 +12,9 @@ Every line comes from a real commit:
 
 | | |
 |---|---|
-| Nikhil wrote | [`docs: link the Glama and MCP Registry listings`](https://github.com/n1ftyn1k/dhan-gateway/commit/ce69473bd7f1b035c1fd9de213fd0246386e73aa) |
-| Nana knitted | **A REGISTRY? YOU MARRIED AND I GOT NO CAKE** |
-| Nana muttered | "The bride is called Glama. It is on the list. I will buy them towels, and I will cry on the towels first." |
+| Nikhil wrote | [`feat: run one wake-up`](https://github.com/n1ftyn1k/purl-request/commit/8efa0639dc04da210610996f1518d7d722e22f01) |
+| Nana knitted | **ONE WAKE-UP? AS A BABY YOU GAVE ME NINE** |
+| Nana muttered | "He has set one alarm for the morning and he is proud of it. His grandfather needed two clocks and a rooster." |
 
 ## What happens when she wakes
 
