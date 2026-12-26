@@ -25,6 +25,13 @@ describe('checkLines', () => {
   ])('refuses %s', (_name, lines) => {
     expect(checkLines(lines)).toMatch(/word/)
   })
+  test('refuses a claim about his private life that a stranger could believe', () => {
+    expect(checkLines(['A REGISTRY?', 'YOU MARRIED AND', 'I GOT NO CAKE'])).toMatch(/word/)
+    expect(checkLines(['YOUR WEDDING', 'AND NO INVITE?'])).toMatch(/word/)
+    expect(checkLines(["YOUR WIFE'S", 'A LUCKY WOMAN'])).toMatch(/word/)
+    expect(cleanRemark('The bride’s name is on the list.')).toBeNull()
+    expect(checkLines(['ONE WAKE-UP?', 'AS A BABY YOU', 'GAVE ME NINE'])).toBeNull()
+  })
   test('does not see a blocked word inside innocent ones', () => {
     expect(checkLines(['CLASS PASS', 'THIS HITS HOME'])).toBeNull()
   })
