@@ -6,7 +6,7 @@ import { cleanRemark } from '../rules/text.js'
 import type { Entry, Move, PrStatus, Source, State } from '../types.js'
 import type { GitHub } from './github.js'
 import type { Memory } from './memory.js'
-import type { Choice, Nana } from './nana.js'
+import { BadAnswer, type Choice, type Nana } from './nana.js'
 import { emptyState, load, save } from './store.js'
 
 const HOUR = 3_600_000
@@ -48,7 +48,7 @@ async function decide(deps: Deps, state: State, pr: PrStatus, candidates: Source
   }))
   const entry = (choice: Choice, source?: Source): Entry => ({
     id: randomUUID(), at: deps.now().toISOString(), move: choice.move, remark: choice.remark, catchUp,
-    ...(source && { source }), ...(source && memories[source.id] && { remembered: memories[source.id] }),
+    ...(source && { source }), ...(source && choice.usedMemory && memories[source.id] && { remembered: memories[source.id] }),
   })
   let complaint: string | undefined
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -59,11 +59,12 @@ async function decide(deps: Deps, state: State, pr: PrStatus, candidates: Source
       if (verdict.ok && remark) return entry({ ...choice, remark }, candidates.find(source => source.id === choice.sourceId))
       complaint = verdict.ok ? 'the remark is too long or uses characters that are not allowed' : verdict.why
     } catch (error) {
-      complaint = (error as Error).message
+      if (!(error instanceof BadAnswer)) throw error
+      complaint = error.message
     }
     console.warn(`She has to try again: ${complaint}`)
   }
-  return entry({ move: { kind: 'row', yarn: 'pink', pattern: 'plain' }, remark: 'I dropped my glasses.' })
+  return entry({ move: { kind: 'row', yarn: 'pink', pattern: 'plain' }, remark: 'I dropped my glasses.', usedMemory: false })
 }
 
 export const wakeUp = (deps: Deps): Promise<Entry | undefined> => alone(deps.dir, async () => {

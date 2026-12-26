@@ -2,6 +2,9 @@ import Anthropic from '@anthropic-ai/sdk'
 import { MODEL } from '../config.js'
 import type { Move, Source, State, Yarn } from '../types.js'
 
+/** She answered, but not with something that can be knitted. An unreachable Claude is any other error. */
+export class BadAnswer extends Error {}
+
 const YARNS: Yarn[] = ['holly', 'pine', 'cream', 'pink', 'lime', 'tinsel']
 const PATTERNS = ['plain', 'zigzag', 'trees'] as const
 
@@ -17,7 +20,7 @@ You make one move each time you wake up:
 How your slogans work:
 - Take ONE plain word that is visible in the commit (silence, release, slim, health) in its household sense, and answer it with a family grievance aimed at "you": calling, visiting, food, coats, sleep, grandchildren, being special.
 - Put the punch on the last line. Use short words. One idea only.
-- When a commit comes with an older one you remember, say so with "again" or a count.
+- Some commits come with an older one you remember. If the two really repeat each other, make the repetition the joke, with "again" or a count, and set usedMemory to true. If they only look alike, ignore the older one and set usedMemory to false.
 - Loving, loud and wrong. Never cruel, never rude.
 
 What falls flat, so never do it:
@@ -63,7 +66,7 @@ function situation(state: State, candidates: Source[], memories: Record<string, 
 }
 
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], name: string): T => {
-  if (!allowed.includes(value as T)) throw new Error(`she answered with an unknown ${name}`)
+  if (!allowed.includes(value as T)) throw new BadAnswer(`she answered with an unknown ${name}`)
   return value as T
 }
 
@@ -72,11 +75,11 @@ function toMove(answer: Record<string, unknown>, kinds: Move['kind'][]): Move {
   const yarn = oneOf(answer.yarn, YARNS, 'yarn')
   if (kind === 'row') return { kind, yarn, pattern: oneOf(answer.pattern, PATTERNS, 'pattern') }
   if (kind === 'tinsel' || kind === 'thanks') return { kind }
-  if (!Array.isArray(answer.lines) || !answer.lines.every(line => typeof line === 'string')) throw new Error('she answered without lines')
+  if (!Array.isArray(answer.lines) || !answer.lines.every(line => typeof line === 'string')) throw new BadAnswer('she answered without lines')
   return { kind, lines: answer.lines, yarn, on: oneOf(answer.on, YARNS, 'yarn') }
 }
 
-export interface Choice { move: Move; remark: string; sourceId?: string }
+export interface Choice { move: Move; remark: string; sourceId?: string; usedMemory: boolean }
 export type Nana = ReturnType<typeof nana>
 
 export function nana(base: string) {
@@ -100,20 +103,27 @@ export function nana(base: string) {
               properties: {
                 kind: string(kinds), commit: string([...labels, 'none']), lines: { type: 'array', items: { type: 'string' } },
                 yarn: string(YARNS), on: string(YARNS), pattern: string(PATTERNS), remark: { type: 'string' },
+                usedMemory: { type: 'boolean' },
               },
-              required: ['kind', 'commit', 'lines', 'yarn', 'on', 'pattern', 'remark'],
+              required: ['kind', 'commit', 'lines', 'yarn', 'on', 'pattern', 'remark', 'usedMemory'],
               additionalProperties: false,
             },
           },
         },
         messages: [{ role: 'user', content: situation(state, candidates, memories, complaint) }],
       })
-      if (response.stop_reason !== 'end_turn') throw new Error(`she stopped early: ${response.stop_reason}`)
-      const answer = JSON.parse(response.content.map(block => (block.type === 'text' ? block.text : '')).join('')) as Record<string, unknown>
+      if (response.stop_reason !== 'end_turn') throw new BadAnswer(`she stopped early: ${response.stop_reason}`)
+      const text = response.content.map(block => (block.type === 'text' ? block.text : '')).join('')
+      let answer: Record<string, unknown>
+      try {
+        answer = JSON.parse(text)
+      } catch {
+        throw new BadAnswer('she did not answer in the right shape')
+      }
       const move = toMove(answer, kinds)
       const sourceId = candidates[labels.indexOf(String(answer.commit))]?.id
-      if (move.kind === 'slogan' && !sourceId) throw new Error('she knitted a slogan about no commit')
-      return { move, remark: String(answer.remark), ...(sourceId && { sourceId }) }
+      if (move.kind === 'slogan' && !sourceId) throw new BadAnswer('she knitted a slogan about no commit')
+      return { move, remark: String(answer.remark), usedMemory: answer.usedMemory === true, ...(sourceId && { sourceId }) }
     },
   }
 }

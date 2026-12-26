@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, test } from 'vitest'
 import type { Move, Seen, Source, State } from '../types.js'
-import type { Choice } from './nana.js'
+import { BadAnswer, type Choice } from './nana.js'
 import { catchUp, wakeUp, type Deps } from './run.js'
 import { emptyState, load, save, toPublic } from './store.js'
 
@@ -12,8 +12,8 @@ let dir: string
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'nana-')) })
 
 const commit = (id: string, at = '2026-12-26T10:00:00Z', text = `fix: ${id}`): Source => ({ repo: 'house-notes', id, text, url: `https://github.com/${id}`, at })
-const slogan = (sourceId: string, over: object = {}): Choice => ({ move: { kind: 'slogan', lines: ['EAT'], yarn: 'cream', on: 'holly', ...over } as Move, remark: 'Eat.', sourceId })
-const row: Choice = { move: { kind: 'row', yarn: 'pink', pattern: 'plain' }, remark: 'Hm.' }
+const slogan = (sourceId: string, over: object = {}): Choice => ({ move: { kind: 'slogan', lines: ['EAT'], yarn: 'cream', on: 'holly', ...over } as Move, remark: 'Eat.', sourceId, usedMemory: true })
+const row: Choice = { move: { kind: 'row', yarn: 'pink', pattern: 'plain' }, remark: 'Hm.', usedMemory: false }
 
 type Asked = { candidates: Source[]; memories: Record<string, string>; kinds: Move['kind'][]; complaint?: string }
 /** Fakes for the three connectors; everything else is real. */
@@ -66,6 +66,11 @@ describe('wakeUp', () => {
     expect(published).toHaveLength(1)
     expect(remembered.map(s => s.id)).toEqual(['a'])
   })
+  test('a memory is kept only when it shaped the joke', async () => {
+    const entry = await wakeUp(deps({ commits: [commit('a')] }, () => ({ ...slogan('a'), usedMemory: false })).deps)
+    expect(entry).toMatchObject({ source: { id: 'a' } })
+    expect(entry!.remembered).toBeUndefined()
+  })
   test('commits she did not use wait for the next time', async () => {
     const commits = [commit('a'), commit('b'), commit('c')]
     await wakeUp(deps({ commits }, () => slogan('b')).deps)
@@ -84,7 +89,7 @@ describe('wakeUp', () => {
     expect(load(dir)!.pending.map(c => c.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
   test('with nothing new she may knit guilt but not a slogan', async () => {
-    const { deps: d, asked } = deps({}, () => ({ move: { kind: 'guilt', lines: ['NOTHING?'], yarn: 'cream', on: 'pine' }, remark: 'Fine.' }))
+    const { deps: d, asked } = deps({}, () => ({ move: { kind: 'guilt', lines: ['NOTHING?'], yarn: 'cream', on: 'pine' }, remark: 'Fine.', usedMemory: false }))
     expect(await wakeUp(d)).toMatchObject({ move: { kind: 'guilt' } })
     expect(asked[0]!.kinds).toContain('guilt')
     expect(asked[0]!.kinds).not.toContain('slogan')
@@ -100,7 +105,7 @@ describe('wakeUp', () => {
   })
   test.each([
     ['keeps breaking the rules', () => slogan('a', { yarn: 'holly' })],
-    ['refuses to answer', () => { throw new Error('refusal') }],
+    ['refuses to answer', () => { throw new BadAnswer('refusal') }],
   ])('when she %s she knits a plain pink row and keeps the commit', async (_name, choose) => {
     const { deps: d, asked } = deps({ commits: [commit('a')] }, choose)
     const entry = await wakeUp(d)
@@ -108,6 +113,15 @@ describe('wakeUp', () => {
     expect(entry!.source).toBeUndefined()
     expect(asked).toHaveLength(2)
     expect(load(dir)!.pending.map(c => c.id)).toEqual(['a'])
+  })
+  test('when Claude cannot be reached she knits nothing and tries the same commit next time', async () => {
+    save(dir, emptyState(NOW))
+    const down = deps({ commits: [commit('a')] }, () => { throw new Error('503') })
+    await expect(wakeUp(down.deps)).rejects.toThrow('503')
+    expect(load(dir)).toEqual(emptyState(NOW))
+    expect(down.published).toHaveLength(0)
+    expect(existsSync(join(dir, 'lock'))).toBe(false)
+    expect(await wakeUp(deps({ commits: [commit('a')] }, () => slogan('a')).deps)).toMatchObject({ source: { id: 'a' } })
   })
   test('a failed pull request keeps the row, knits nothing twice, and is repaired next time', async () => {
     const broken = deps({ commits: [commit('a')] }, () => slogan('a'), { publish: async () => { throw new Error('GitHub is down') } })
@@ -120,7 +134,7 @@ describe('wakeUp', () => {
   })
   test('a merged pull request is always thanked for', async () => {
     save(dir, { ...emptyState(NOW), pr: { number: 3, openedAt: '', reacted: false } })
-    const { deps: d, asked } = deps({ pr: 'merged', commits: [commit('a')] }, () => ({ move: { kind: 'thanks' }, remark: 'It suits you.' }))
+    const { deps: d, asked } = deps({ pr: 'merged', commits: [commit('a')] }, () => ({ move: { kind: 'thanks' }, remark: 'It suits you.', usedMemory: false }))
     expect(await wakeUp(d)).toMatchObject({ move: { kind: 'thanks' } })
     expect(asked[0]!.kinds).toEqual(['thanks'])
     expect(load(dir)!.pending).toHaveLength(1)
