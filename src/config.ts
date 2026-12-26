@@ -1,6 +1,8 @@
 export const OWNER = 'n1ftyn1k'
 export const PROFILE_REPO = 'n1ftyn1k'
 export const READ_REPOS = ['oncall-voice-agent', 'house-notes', 'dhan-gateway', 'purl-request'] as const
+export const CODE_URL = `https://github.com/${OWNER}/purl-request`
+export const PAGE_URL = `https://${OWNER}.github.io/purl-request/`
 export const MODEL = 'claude-opus-5-6'
 
 export interface Connectors {
