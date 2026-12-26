@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { Entry, Move, Source } from '../types.js'
 import { ALPHABET, glyph } from './glyphs.js'
-import { knit, WIDTH } from './stitches.js'
+import { knit, newest, WIDTH } from './stitches.js'
 import { toSvg } from './svg.js'
 
 let n = 0
@@ -73,11 +73,18 @@ describe('toSvg', () => {
     expect(svg.match(/word/g)!.length).toBeLessThan(40)
   })
   test('the README image stays small and keeps the newest rows', () => {
-    const rows = knit(many)
-    const svg = toSvg(rows, { tag, maxRows: 160 })
+    const svg = toSvg(newest(many, 160), { tag })
     expect(svg.length).toBeLessThan(300_000)
-    expect(svg).toContain('data-rows="160"')
-    expect(toSvg(rows, {})).toContain(`data-rows="${rows.length}"`)
+    const rows = Number(/data-rows="(\d+)"/.exec(svg)![1])
+    expect(rows).toBeGreaterThan(130)
+    expect(rows).toBeLessThanOrEqual(160)
+  })
+  test('the oldest line in the README image is never cut in half', () => {
+    const rows = newest(many, 160)
+    expect(knit(many).slice(0, rows.length)).toEqual(rows)
+    const ends = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(count => knit(many.slice(-count)).length)
+    expect(ends).toContain(rows.length)
+    expect(newest(many.slice(0, 2), 160)).toEqual(knit(many.slice(0, 2)))
   })
   test.each([0, 1, 200])('has a collar, two sleeves and a hem with %i entries', count => {
     const svg = toSvg(knit(many.slice(0, count)), {})

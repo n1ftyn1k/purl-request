@@ -25,7 +25,7 @@ Claude picks the words and the wool. [`src/rules`](src/rules) decides whether th
 
 ## No keys on the Sprite
 
-GitHub, Claude and Pinecone are Sprites connectors, so the Sprite holds no keys. The GitHub one can only read commits in the four repositories and write to the profile repository, and only to branches that start with `nana/`. Merging is up to Nikhil.
+GitHub, Claude and Pinecone are Sprites connectors, so the Sprite holds no keys. The GitHub one can read commits in the four repositories, and in the profile repository it can't update `main` directly. It can't be told to refuse merges, so [her code](src/agent/github.ts) has no way to merge: it writes three files, on two branches that start with `nana/`, and opens one pull request. Merging is up to Nikhil.
 
 ## Where things are
 

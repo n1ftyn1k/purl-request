@@ -109,7 +109,7 @@ function knitIn(svg, rows) {
   const all = rows * WIDTH
   const started = performance.now()
   const step = now => {
-    const stitch = Math.min(all, Math.floor(((now - started) / 4500) * all))
+    const stitch = Math.min(all, Math.floor(((now - started) / 2200) * all))
     const row = Math.floor(stitch / WIDTH)
     const along = stitch % WIDTH
     const top = rows - row
@@ -139,11 +139,15 @@ function basket(left) {
 function status(entries) {
   const awake = location.hostname.endsWith('.sprites.app')
   $('wake').hidden = awake
-  if (!awake) return
-  const next = new Date((Math.floor(Date.now() / SIX_HOURS) + 1) * SIX_HOURS).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-  $('nana').textContent = entries.length
-    ? `You woke Nana. She will finish her nap and knit again at ${next}.`
-    : 'You woke Nana. She is still finding her needles.'
+  if (!entries.length) {
+    $('nana').textContent = awake ? 'You woke Nana. She is still finding her needles.' : 'Nana is still finding her needles. Come back in a few hours.'
+    return
+  }
+  const time = at => new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  const last = `last knitted on ${time(entries.at(-1).at)}`
+  $('nana').textContent = awake
+    ? `You woke Nana. She ${last}. Her next row is due on ${time((Math.floor(Date.now() / SIX_HOURS) + 1) * SIX_HOURS)}.`
+    : `Nana is asleep. She ${last}.`
 }
 
 function show({ basket: left, entries, prUrl }) {
@@ -163,7 +167,4 @@ function show({ basket: left, entries, prUrl }) {
 }
 
 headline()
-readSweater().then(show, () => {
-  show({ entries: [] })
-  $('nana').textContent = 'Nana is still finding her needles. Come back in a few hours.'
-})
+readSweater().then(show, () => show({ entries: [] }))

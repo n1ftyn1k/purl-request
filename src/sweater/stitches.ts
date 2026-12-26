@@ -47,3 +47,14 @@ function rowsFor(move: Move): Yarn[][] {
 
 /** Newest entry first, because she keeps adding to the top. */
 export const knit = (entries: Entry[]): Yarn[][] => entries.toReversed().flatMap(entry => rowsFor(entry.move))
+
+/** The newest rows that fit, in whole entries, so no line of words is cut through the middle. */
+export function newest(entries: Entry[], most: number): Yarn[][] {
+  const rows: Yarn[][] = []
+  for (const entry of entries.toReversed()) {
+    const next = rowsFor(entry.move)
+    if (rows.length + next.length > most) break
+    rows.push(...next)
+  }
+  return rows
+}

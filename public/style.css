@@ -24,7 +24,7 @@ header { max-width: 1080px; margin: 0 auto; padding: 28px 20px 8px; text-align: 
 h1 { margin: 0; line-height: 0; }
 #headline { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; }
 #headline svg { height: 35px; max-width: 100%; }
-#intro { max-width: 42rem; margin: 18px auto 0; text-wrap: balance; }
+#intro { max-width: 46rem; margin: 18px auto 0; text-wrap: balance; }
 #nana { margin: 8px 0 0; font-family: Caprasimo, Georgia, serif; color: var(--holly); }
 #nana:empty { display: none; }
 nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }

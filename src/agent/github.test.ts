@@ -53,6 +53,10 @@ describe('readSeen', () => {
     const fake = await fakeServer(({ path }) => ({ body: path.includes('dhan') ? [commit('a1', 'fix: ask Jo <jo.b@mail.example.com> about pkg@1.2.3')] : [] }))
     expect((await github(fake.url).readSeen(state())).commits[0]!.text).toBe('fix: ask Jo about pkg@1.2.3')
   })
+  test('takes out control characters, which would break the picture', async () => {
+    const fake = await fakeServer(({ path }) => ({ body: path.includes('dhan') ? [commit('a1', 'fix: a \x1bred\x07 one\tand two')] : [] }))
+    expect((await github(fake.url).readSeen(state())).commits[0]!.text).toBe('fix: a red one and two')
+  })
   test('drops commits she has already seen and lists the oldest first', async () => {
     const fake = await fakeServer(({ path }) => ({
       body: path.includes('house-notes') ? [commit('new', 'b', '2026-12-22T00:00:00Z'), commit('old', 'a')]

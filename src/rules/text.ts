@@ -37,6 +37,7 @@ export function checkLines(lines: string[]): string | null {
 /** The remark in plain characters, or null when it isn't fit to publish. */
 export function cleanRemark(text: string): string | null {
   const plain = text.trim().replace(/[‘’]/g, "'").replace(/ ?[–—] ?/g, ' - ')
+    .replace(/…/g, '...').replace(/[;:]/g, ',').replace(/["“”()]/g, '')
   if (!plain || plain.length > REMARK) return null
   if (!/^[A-Za-z0-9 .,!?'-]+$/.test(plain)) return null
   if (/\bhttps?\b|\bwww\b|[a-z0-9]\.[a-z]{2,}/i.test(plain)) return null

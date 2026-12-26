@@ -90,16 +90,15 @@ function paperTag(tag: Source): string {
     `<text x="28" y="34" font-size="13" font-weight="700" fill="#C8102E">${escape(tag.repo)}</text>${text}</g></g>`
 }
 
-export function toSvg(rows: Yarn[][], { tag, maxRows = Infinity }: { tag?: Source; maxRows?: number } = {}): string {
-  const shown = rows.slice(0, maxRows)
-  const body = [...shown]
+export function toSvg(rows: Yarn[][], { tag }: { tag?: Source } = {}): string {
+  const body = [...rows]
   // A new sweater still needs a body, so the first rows sit on plain, tasteful wool.
   while (body.length < SHORTEST) body.push(Array<Yarn>(WIDTH).fill(Math.floor(body.length / 6) % 2 ? 'cream' : 'holly'))
   const trim = main(body[1]) === 'pine' ? 'holly' : 'pine'
   const bottom = CHEST + body.length * PX
   const yoke = `M${CANVAS / 2 - 104} 44Q${LEFT + 60} 62 ${LEFT} 96V${CHEST}H${RIGHT}V96Q${RIGHT - 60} 62 ${CANVAS / 2 + 104} 44Q${CANVAS / 2} 118 ${CANVAS / 2 - 104} 44Z`
   const collar = `M${CANVAS / 2 - 112} 44Q${CANVAS / 2} 128 ${CANVAS / 2 + 112} 44L${CANVAS / 2 + 92} 14Q${CANVAS / 2} 82 ${CANVAS / 2 - 92} 14Z`
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS} ${bottom + HEM + 16}" role="img" aria-label="An ugly hand-knitted sweater" data-rows="${shown.length}">` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS} ${bottom + HEM + 16}" role="img" aria-label="An ugly hand-knitted sweater" data-rows="${rows.length}">` +
     `<style>.light{animation: blink 1.6s steps(1) infinite}.late{animation-delay:.8s}@keyframes blink{50%{fill:#5b4a3a}}` +
     `@media (prefers-reduced-motion: reduce){.light{animation: none}}</style><defs>` +
     `<pattern id="knit" width="${PX}" height="${PX}" patternUnits="userSpaceOnUse"><path d="M0 0L3 3L6 0M3 3V6M0 0V3M6 0V3" fill="none" stroke="#000" stroke-opacity=".3" stroke-width=".9"/><path d="M1.2 2.4L2.4 3.8M4.8 2.4L3.6 3.8" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/></pattern>` +

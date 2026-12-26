@@ -39,6 +39,9 @@ describe('cleanRemark', () => {
   test('turns typographic quotes and dashes into plain ones', () => {
     expect(cleanRemark('You don’t call — ever.')).toBe("You don't call - ever.")
   })
+  test('makes ordinary punctuation knittable instead of refusing it', () => {
+    expect(cleanRemark('He said "soon"; soon is not a day (I checked): never\u2026')).toBe('He said soon, soon is not a day I checked, never...')
+  })
   test('accepts 140 characters and refuses 141', () => {
     expect(cleanRemark('a'.repeat(140))).toHaveLength(140)
     expect(cleanRemark('a'.repeat(141))).toBeNull()

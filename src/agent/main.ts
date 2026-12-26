@@ -1,5 +1,5 @@
 import { connectors } from '../config.js'
-import { knit } from '../sweater/stitches.js'
+import { newest } from '../sweater/stitches.js'
 import { toSvg } from '../sweater/svg.js'
 import type { State } from '../types.js'
 import { github } from './github.js'
@@ -16,7 +16,7 @@ const dir = process.env.NANA_DIR ?? 'data'
 
 const publish = (state: State) => {
   const tag = state.entries.findLast(entry => 'lines' in entry.move)?.source
-  return updatePullRequest(hub, state, toSvg(knit(state.entries), { tag, maxRows: README_ROWS }))
+  return updatePullRequest(hub, state, toSvg(newest(state.entries, README_ROWS), { tag }))
 }
 const deps: Deps = {
   dir, publish, now: () => new Date(),

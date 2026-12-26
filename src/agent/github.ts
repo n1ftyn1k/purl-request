@@ -39,7 +39,7 @@ export function github(base: string) {
     const commits = await call<Commit[]>('GET', `/repos/${OWNER}/${repo}/commits?since=${encodeURIComponent(since)}&per_page=100`)
     return commits.filter(({ author }) => author?.type !== 'Bot').map(({ sha, html_url, commit }) => ({
       repo, id: sha, url: html_url, at: commit.committer.date,
-      text: commit.message.split('\n')[0]!.replace(EMAIL, '').replace(/\s+/g, ' ').trim(),
+      text: commit.message.split('\n')[0]!.replace(EMAIL, '').replace(/\s+/g, ' ').replace(/\p{Cc}/gu, '').trim(),
     }))
   }
 
