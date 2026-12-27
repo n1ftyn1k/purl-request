@@ -21,6 +21,11 @@ describe('recall', () => {
     const fake = await fakeServer(() => ({ body: { matches: [match('2026-12-15T00:00:00Z', 'old', 'x', CLOSE - 0.01)] } }))
     expect(await memory(fake.url, 'test').recall(now)).toBeUndefined()
   })
+  test('asks once more, because the first call after a quiet spell fails', async () => {
+    let calls = 0
+    const fake = await fakeServer(() => ++calls === 1 ? { status: 502 } : { body: { matches: [match('2026-12-15T00:00:00Z', 'old', 'an old one')] } })
+    expect(await memory(fake.url, 'test').recall(now)).toBe('an old one')
+  })
   test('gives up quietly on an error, a strange answer or a slow one', async () => {
     const error = await fakeServer(() => ({ status: 500 }))
     expect(await memory(error.url, 'test').recall(now)).toBeUndefined()
@@ -39,6 +44,15 @@ describe('remember', () => {
       path: '/indexes/nana-memory/namespaces/test/documents/upsert',
       body: { documents: [{ _id: '2026-12-20T00:00:00Z|house-notes|now', commit: 'fix: silence' }] },
     })
+  })
+  test('tries once more, then gives up', async () => {
+    let calls = 0
+    const waking = await fakeServer(() => ({ status: ++calls === 1 ? 502 : 202 }))
+    await memory(waking.url, 'test').remember([now])
+    expect(waking.requests).toHaveLength(2)
+    const down = await fakeServer(() => ({ status: 502 }))
+    await memory(down.url, 'test').remember([now])
+    expect(down.requests).toHaveLength(2)
   })
   test('never throws, and asks nothing when there is nothing to store', async () => {
     const fake = await fakeServer(() => ({ status: 500 }))

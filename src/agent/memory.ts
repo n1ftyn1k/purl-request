@@ -10,8 +10,8 @@ const key = (source: Source) => `${source.at}|${source.repo}|${source.id}`
 
 export type Memory = ReturnType<typeof memory>
 
-export function memory(base: string, namespace: string, timeout = 5_000) {
-  async function documents<T>(action: 'search' | 'upsert', body: unknown): Promise<T> {
+export function memory(base: string, namespace: string, timeout = 20_000) {
+  async function ask<T>(action: 'search' | 'upsert', body: unknown): Promise<T> {
     const response = await fetch(`${base}/indexes/nana-memory/namespaces/${namespace}/documents/${action}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-pinecone-api-version': '2026-10' },
@@ -21,6 +21,10 @@ export function memory(base: string, namespace: string, timeout = 5_000) {
     if (!response.ok) throw new Error(`Pinecone answered ${response.status}`)
     return (await response.json()) as T
   }
+
+  /** After a quiet spell the connector's first call fails after 15 seconds, and the next one works. */
+  const documents = <T>(action: 'search' | 'upsert', body: unknown): Promise<T> =>
+    ask<T>(action, body).catch(() => ask<T>(action, body))
 
   return {
     async recall(source: Source): Promise<string | undefined> {
